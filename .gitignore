@@ -1,0 +1,13 @@
+# Code only: data, results and paper files stay out of this repo
+*.csv
+*.json
+*.jsonl
+*.xlsx
+*.pkl
+*.zip
+*.pdf
+*.png
+*.tex
+.env
+__pycache__/
+.ipynb_checkpoints/

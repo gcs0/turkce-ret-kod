@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Çift Onayı</title>
+<style>
+:root{
+  --bg:#f6f5f2; --card:#fff; --ink:#1d1d1b; --muted:#6b6a66; --line:#e3e1dc;
+  --ok:#1f7a4d; --ok-bg:#e5f3ec; --no:#b3261e; --no-bg:#fbe9e7; --accent:#2f5d9e; --chip:#efeee9;
+  --warn:#8a5a00; --warn-bg:#fdf1d8;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#151514; --card:#1f1f1d; --ink:#ecebe6; --muted:#9c9b95; --line:#33332f;
+    --ok:#5cc28e; --ok-bg:#183326; --no:#f08a80; --no-bg:#3a1d1a; --accent:#8fb3ea; --chip:#2a2a27;
+    --warn:#e9b65c; --warn-bg:#352a14; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+h1{font-size:18px;margin:0}
+.stats{color:var(--muted);font-size:13px}
+.stats b{color:var(--ink)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:6px 0 16px}
+.bar>div{height:100%;background:var(--accent);width:0}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+select,button,input{font:inherit;color:var(--ink)}
+select,input{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+input{width:150px}
+.notes{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:13.5px}
+.notes summary{cursor:pointer;font-weight:600}
+.notes ul{margin:8px 0 2px;padding-left:20px}
+.notes li{margin:4px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}
+.chip{background:var(--chip);border-radius:999px;padding:2px 10px;font-size:12.5px;color:var(--muted)}
+.chip.name{color:var(--warn);background:var(--warn-bg)}
+.pid{font-weight:600;font-size:14px;margin-right:4px}
+.status{margin-left:auto;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px}
+.status.approved{color:var(--ok);background:var(--ok-bg)}
+.status.rejected{color:var(--no);background:var(--no-bg)}
+.status.none{color:var(--muted);background:var(--chip)}
+.flag{border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px;border:1px solid}
+.flag b{display:block;font-size:12.5px;text-transform:uppercase;letter-spacing:.03em;margin-bottom:2px}
+.flag.elen{color:var(--no);background:var(--no-bg);border-color:var(--no)}
+.flag.bak{color:var(--warn);background:var(--warn-bg);border-color:var(--warn)}
+.flag.none{color:var(--muted);background:var(--chip);border-color:var(--line);padding:6px 14px;font-size:13px}
+.who{color:var(--muted);font-size:13px;margin-bottom:4px}
+.expr{font-size:17px;font-weight:600;margin:4px 0 14px}
+.expr small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:700px){.sides{grid-template-columns:1fr}}
+.side{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.side h3{margin:0 0 6px;font-size:13px;display:flex;justify-content:space-between;gap:8px;color:var(--muted)}
+.side h3 span{color:var(--ink);font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.rat{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);color:var(--muted);font-size:13px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:9px 16px;cursor:pointer}
+.btn:hover{border-color:var(--muted)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.no{background:var(--no);border-color:var(--no);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.spacer{flex:1}
+.hint{color:var(--muted);font-size:12.5px;margin-top:10px}
+kbd{background:var(--chip);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.empty{color:var(--muted);text-align:center;padding:40px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Çift Onayı</h1>
+    <div class="stats" id="stats"></div>
+  </header>
+  <div class="bar"><div id="bar"></div></div>
+  <div class="filters">
+    <select id="fDs" aria-label="Veri seti"></select>
+    <select id="fCat" aria-label="Kategori"></select>
+    <select id="fStatus" aria-label="Durum">
+      <option value="">Tüm durumlar</option>
+      <option value="none" selected>Bakılmamış</option>
+      <option value="approved">Onaylanan</option>
+      <option value="rejected">Reddedilen</option>
+    </select>
+    <select id="fFlag" aria-label="Claude önerisi">
+      <option value="">Claude: hepsi</option>
+      <option value="elen">Claude: elen</option>
+      <option value="bak">Claude: dikkatli bak</option>
+      <option value="any">Claude: işaretli (elen + bak)</option>
+      <option value="clean">Claude: işaretsiz</option>
+    </select>
+    <input id="fId" type="search" placeholder="Çift ara (ör. GIFT-012)" aria-label="Çift ara">
+  </div>
+  <div id="notes"></div>
+  <div id="view"></div>
+  <div class="hint"><kbd>1</kbd> onayla · <kbd>2</kbd> reddet · <kbd>0</kbd> kararı sil · <kbd>←</kbd> <kbd>→</kbd> önceki / sonraki</div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const CAT = {help:"Yardım teklifi", invitation:"Davet", compliment:"İltifat / Tevazu",
+             hospitality:"İkram", gift:"Hediye", payment:"Hesap ödeme"};
+const FLAG = {elen:"Claude önerisi: elensin", bak:"Claude önerisi: dikkatli bak"};
+let ds = "", pairs = [], list = [], idx = 0;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),1600); }
+
+function applyFilter(keepId){
+  const c=$("fCat").value, s=$("fStatus").value, f=$("fFlag").value, q=$("fId").value.trim().toUpperCase();
+  list = pairs.filter(p => (!c || p.category===c)
+    && (!s || (s==="none" ? !p.review : p.review===s))
+    && (!f || (f==="any" ? !!p.flag : f==="clean" ? !p.flag : p.flag===f))
+    && (!q || p.pair_id.toUpperCase().includes(q)));
+  if (keepId){ const i=list.findIndex(p=>p.pair_id===keepId); idx = i>=0 ? i : Math.min(idx, list.length-1); }
+  else idx = 0;
+  render();
+}
+
+function stats(){
+  const a=pairs.filter(p=>p.review==="approved").length, r=pairs.filter(p=>p.review==="rejected").length, n=pairs.length;
+  const e=pairs.filter(p=>p.flag==="elen").length, b=pairs.filter(p=>p.flag==="bak").length;
+  $("stats").innerHTML = `<b>${a}</b> onaylı · <b>${r}</b> reddedildi · <b>${n-a-r}</b> bakılmamış / ${n}`
+    + (e||b ? ` &nbsp;|&nbsp; Claude: <b>${e}</b> elen · <b>${b}</b> bak` : "");
+  $("bar").style.width = n ? ((a+r)/n*100)+"%" : "0";
+}
+
+function render(){
+  stats();
+  const v=$("view");
+  if (!list.length){ v.innerHTML = `<div class="card empty">Bu filtrede çift kalmadı.</div>`; return; }
+  idx = Math.max(0, Math.min(idx, list.length-1));
+  const p=list[idx], st=p.review||"none";
+  const stText={approved:"Onaylandı",rejected:"Reddedildi",none:"Bakılmadı"}[st];
+  const cues = (Array.isArray(p.cue_type)?p.cue_type:[p.cue_type]).map(c=>`<span class="chip">${esc(c)}</span>`).join("");
+  const names = (p.names||[]).length ? `<span class="chip name" title="Arapça/Farsça kökenli isim">isim: ${esc(p.names.join(", "))}</span>` : "";
+  const flag = p.flag ? `<div class="flag ${p.flag}"><b>${FLAG[p.flag]||p.flag}</b>${esc(p.flag_reason)}</div>`
+    : (ds==="hgp" ? `<div class="flag none">Claude bu çiftte belirgin bir sorun görmedi.</div>` : "");
+  const who = p.speaker ? `<div class="who">Konuşan: <b>${esc(p.speaker)}</b> · Karşısındaki: <b>${esc(p.other_party)}</b></div>` : "";
+  const side = it => `<div class="side"><h3>Bağlam ${it.side} <span>${esc(it.label)}</span></h3>${esc(it.context)}`
+    + (it.rationale ? `<div class="rat">Gerekçe: ${esc(it.rationale)}</div>` : "") + `</div>`;
+  v.innerHTML = `<div class="card">
+    <div class="meta"><span class="pid">${esc(p.pair_id)}</span><span class="chip">${esc(CAT[p.category]||p.category)}</span>
+      ${cues}${names}<span class="status ${st}">${stText}</span></div>
+    ${flag}${who}
+    <div class="expr"><small>Sabit ifade</small>“${esc(p.expression)}”</div>
+    <div class="sides">${p.items.map(side).join("")}</div>
+    <div class="actions">
+      <button class="btn ok" id="bOk">Onayla</button>
+      <button class="btn no" id="bNo">Reddet</button>
+      <button class="btn" id="bClr" ${p.review?"":"disabled"}>Kararı sil</button>
+      <span class="spacer"></span>
+      <button class="btn" id="bPrev" ${idx===0?"disabled":""}>← Önceki</button>
+      <span class="stats">${idx+1} / ${list.length}</span>
+      <button class="btn" id="bNext" ${idx>=list.length-1?"disabled":""}>Sonraki →</button>
+    </div></div>`;
+  $("bOk").onclick=()=>decide("approved"); $("bNo").onclick=()=>decide("rejected"); $("bClr").onclick=()=>decide("");
+  $("bPrev").onclick=()=>{idx--;render();}; $("bNext").onclick=()=>{idx++;render();};
+}
+
+let busy = false;
+async function decide(review){
+  if (!list.length || busy) return;
+  const p=list[idx];
+  busy = true;
+  try{
+    const r = await fetch("/api/review",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ds,pair_id:p.pair_id,review})});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error||r.status);
+  }catch(e){ toast("Kaydedilemedi: "+e.message); return; }
+  finally{ busy = false; }
+  p.review = review;
+  toast(review==="approved"?"Onaylandı":review==="rejected"?"Reddedildi":"Karar silindi");
+  // move on to the next pair; if the filter hides this one now, the list shrinks instead
+  const nextId = list[idx+1] ? list[idx+1].pair_id : null;
+  const s=$("fStatus").value;
+  if (s && (s==="none" ? review : review!==s)) applyFilter(nextId);
+  else { if (review && idx < list.length-1) idx++; render(); }
+}
+
+async function loadDataset(id){
+  ds = id; store.set("review-ds", id);
+  $("view").innerHTML = `<div class="card empty">Yükleniyor…</div>`;
+  try{
+    const d = await (await fetch("/api/pairs?ds="+encodeURIComponent(id))).json();
+    pairs = d.pairs || [];
+    const cats = [...new Set(pairs.map(p=>p.category))];
+    $("fCat").innerHTML = `<option value="">Tüm kategoriler</option>` + cats.map(c=>`<option value="${esc(c)}">${esc(CAT[c]||c)}</option>`).join("");
+    $("fFlag").style.display = id==="hgp" ? "" : "none";
+    if (id!=="hgp") $("fFlag").value = "";
+    $("notes").innerHTML = (d.notes||[]).length
+      ? `<details class="notes"><summary>Claude'un genel notları (${d.notes.length})</summary><ul>${d.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul></details>` : "";
+    applyFilter();
+  }catch(e){
+    $("view").innerHTML=`<div class="card empty">Sunucuya bağlanılamadı. <code>python uretim/review_server.py</code> çalışıyor mu?</div>`;
+  }
+}
+
+document.addEventListener("keydown", e => {
+  if (["SELECT","INPUT"].includes(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key==="1") decide("approved");
+  else if (e.key==="2") decide("rejected");
+  else if (e.key==="0") decide("");
+  else if (e.key==="ArrowRight" && idx<list.length-1){ idx++; render(); }
+  else if (e.key==="ArrowLeft" && idx>0){ idx--; render(); }
+});
+$("fCat").onchange=()=>applyFilter(); $("fStatus").onchange=()=>applyFilter(); $("fFlag").onchange=()=>applyFilter();
+$("fId").oninput=()=>applyFilter();
+$("fDs").onchange=()=>loadDataset($("fDs").value);
+
+fetch("/api/datasets").then(r=>r.json()).then(d=>{
+  $("fDs").innerHTML = d.datasets.map(x=>`<option value="${esc(x.id)}">${esc(x.label)}</option>`).join("");
+  const saved = store.get("review-ds");
+  const id = d.datasets.some(x=>x.id===saved) ? saved : d.default;
+  $("fDs").value = id; loadDataset(id);
+}).catch(()=>{ $("view").innerHTML=`<div class="card empty">Sunucuya bağlanılamadı. <code>python uretim/review_server.py</code> çalışıyor mu?</div>`; });
+</script>
+</body>
+</html>
