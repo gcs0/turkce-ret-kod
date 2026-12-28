@@ -1,13 +1,20 @@
-# Code only: data, results and paper files stay out of this repo
-*.csv
-*.json
-*.jsonl
-*.xlsx
-*.pkl
-*.zip
+# Never commit: human data and results
+results/human*/
+results/statistics/human*
+karma_model_veri*
+insan_*
+results_prod*.csv
+insan_deneyi_tablosu*
+*participants*
+
+# Dataset and paper files stay out of this repo
+veri_seti*
+on_inceleme*
+*.tex
 *.pdf
 *.png
-*.tex
+*.pkl
+*.zip
 .env
 __pycache__/
 .ipynb_checkpoints/

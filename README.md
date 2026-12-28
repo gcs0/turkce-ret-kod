@@ -1,6 +1,6 @@
 # I Refuse, You Insist, I Accept
 
-**Code for a benchmark that tests whether language models can tell ostensible (ritual) refusals from genuine ones in Turkish.**
+**Code and results for a benchmark that tests whether language models can tell ostensible (ritual) refusals from genuine ones in Turkish.**
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue) ![R](https://img.shields.io/badge/R-mgcv-blue) ![Colab](https://img.shields.io/badge/Runs%20on-Google%20Colab-orange) ![Status](https://img.shields.io/badge/Paper-in%20preparation-lightgrey)
 
@@ -38,21 +38,41 @@ A second, exploratory experiment removes the context to find each model's defaul
 
 ```
 .
-├── sonuclar/                        Experiments and analysis
-│   ├── Türkçe_Ret.ipynb             Main experiment (31 models, 54 configurations)
-│   ├── Turkce_Ret_ek_deney.ipynb    Exploratory no-context experiment
-│   ├── bias_grafigi.py              Ritual vs. genuine bias: test table and figure
-│   ├── karma_model.R                Logistic mixed-effects model for the human data
-│   └── ek_deney/
-│       └── analiz_baglamsiz.py      Analysis of the no-context experiment
-├── guncel_dataset/
-│   └── birlestir.py                 Merges the approved pairs into one dataset
-└── uretim/
-    ├── review_server.py             Local web page for reviewing candidate pairs
-    └── review.html
+├── notebooks/
+│   ├── main_experiment.ipynb          Main experiment (31 models, 54 configurations)
+│   └── no_context_experiment.ipynb    Exploratory no-context experiment
+├── analysis/
+│   ├── bias_plot.py                   Ritual vs. genuine bias: test table and figure
+│   ├── no_context_analysis.py         Analysis of the no-context experiment
+│   └── mixed_effects_model.R          Logistic mixed-effects model for the human data
+├── data_preparation/
+│   ├── merge_datasets.py              Merges the approved pairs into one dataset
+│   ├── review_server.py               Local web page for reviewing candidate pairs
+│   └── review.html
+└── results/
+    ├── grid/                          Main experiment: one folder per model, 54 CSV files each
+    ├── no_context/                    No-context experiment (3 models)
+    ├── statistics/                    Significance tests and summary tables
+    └── performance_tables.xlsx        Results of all models, with confidence intervals
 ```
 
-File names, code comments and notebook output are mostly in Turkish.
+Code comments, notebook output, spreadsheet labels and some column names are in Turkish.
+
+## Results files
+
+| File | Content |
+|---|---|
+| `results/grid/<model>/<prompt>_T<temp>_p<top-p>_s<seed>.csv` | Every model answer: 490 items x 4 option orders |
+| `results/grid/summary.csv` | Scores for each model and configuration |
+| `results/grid/seed_agreement.csv` | How often the three seeds give the same answer |
+| `results/grid/tables.xlsx`, `results/grid/model_log.csv` | Summary tables, and the run log with model revisions |
+| `results/no_context/<model>__no_context.csv` | Answers without the context |
+| `results/no_context/<model>__verification.csv` | Small set of answers with the context, used as a check |
+| `results/statistics/bias_test.csv` | Ritual vs. genuine accuracy for each model |
+| `results/statistics/robustness_test.csv`, `robustness_summary.csv` | Effects of prompt, temperature and top-p; option-order consistency |
+| `results/statistics/finetuning_size_test.csv` | Turkish fine-tuned vs. base models, and larger vs. smaller models |
+
+In the answer files, `perm` is the option order (0 to 3), `target_label` the correct reading and `pred_label` the model's answer.
 
 ## Getting started
 
@@ -62,30 +82,31 @@ cd turkce-ret-kod
 pip install numpy pandas matplotlib
 ```
 
-The mixed-effects model also needs R with the `mgcv` package.
+### Running the analysis
+
+Run these from the repository root. The data they need is in `results/`.
+
+```bash
+python analysis/no_context_analysis.py
+python analysis/bias_plot.py
+```
+
+`bias_plot.py` saves the figure in `results/statistics/`. `mixed_effects_model.R` (R with the `mgcv` package) needs the human responses, which are not shared here.
 
 ### Running the experiments
 
-The notebooks are written for Google Colab with a GPU.
+The notebooks are written for Google Colab with a GPU, and they need the dataset file, which is not in this repository.
 
 1. Open a notebook in Colab and select a GPU runtime.
 2. For gated models, add your Hugging Face token to the Colab secrets as `HF_TOKEN`.
 3. Set `LIMIT = 10` for a quick test, or `LIMIT = None` for the full run.
 4. Upload the dataset file (`veri_seti_onayli_birlesik.json`) when asked.
 
-Results are saved to Google Drive. An interrupted run can be restarted, and finished configurations are skipped.
-
-### Running the analysis
-
-| Analysis | Command | Run from | Required data |
-|---|---|---|---|
-| No-context | `python sonuclar/ek_deney/analiz_baglamsiz.py` | repository root | `sonuclar/grid/`, `sonuclar/ek_deney/*__baglamsiz.csv` |
-| Bias figure | `python sonuclar/bias_grafigi.py` | repository root | `sonuclar/bias_testi.csv` |
-| Mixed-effects model | `Rscript karma_model.R` | `sonuclar/` | `karma_model_veri.csv` |
+The notebooks save to Google Drive under their original Turkish names. For example, `grid_ozet.csv` is `results/grid/summary.csv` here, and `*__baglamsiz.csv` is `*__no_context.csv`. An interrupted run can be restarted, and finished configurations are skipped.
 
 ## Data availability
 
-This repository contains code only. The dataset, the full model outputs and the human responses are not included, so the analysis scripts will not run without them. To protect the participants, no personal data is shared here.
+This repository contains the code, the model outputs and the statistical results. The benchmark items are not included as a dataset file yet, although short parts of some contexts appear in the notebook output and in model answers. The human responses and the results based on them are not included.
 
 ## Citation
 
